@@ -5,6 +5,10 @@ function Fail($message) {
     exit 1
 }
 
+if (-not (Get-Command claude -ErrorAction SilentlyContinue)) {
+    Fail "Claude Code CLI not found on PATH; install it first from https://docs.claude.com/en/docs/claude-code/setup and rerun this command"
+}
+
 function Remove-Junction($path) {
     if (Test-Path -LiteralPath $path) {
         cmd /c rmdir "$path"

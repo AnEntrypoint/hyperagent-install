@@ -132,6 +132,19 @@ grep -q "does not match expected" "$work/wrong-version.log" || { echo "RED FAIL:
 echo "RED PASS: wrong installed version refused"
 fresh_home
 valid_release
+mkdir -p "$work/mv-shim"
+real_mv=$(command -v mv)
+printf '%s\n' '#!/bin/sh' 'for arg in "$@"; do [ "$arg" = "-h" ] && exit 0; done' "exec \"$real_mv\" \"\$@\"" > "$work/mv-shim/mv"
+chmod +x "$work/mv-shim/mv"
+if ! PATH="$work/mv-shim:$PATH" install_valid "$work/mv-help.log"; then
+  echo "RED FAIL: an mv that treats -h as help broke the install" >&2
+  cat "$work/mv-help.log" >&2
+  exit 1
+fi
+[ "$(hyperagent --version)" = "1.0.0" ] || { echo "RED FAIL: version after an mv that treats -h as help" >&2; cat "$work/mv-help.log" >&2; exit 1; }
+echo "RED PASS: an mv that treats -h as help still installs"
+fresh_home
+valid_release
 make_partial_release "$release_dir"
 if HYPERAGENT_EXPECTED_VERSION=1.0.0 sh "$tools_dir/../install.sh" > "$work/partial-manifest.log" 2>&1; then
   echo "RED FAIL: four-target manifest was accepted" >&2
@@ -152,4 +165,4 @@ echo "RED PASS: missing x64-macos checksum refused"
 sh "$tools_dir/syntax.sh" > "$work/syntax.log" 2>&1
 grep -q "SYNTAX PASS" "$work/syntax.log" || { echo "RED FAIL: portability syntax check failed"; cat "$work/syntax.log"; exit 1; }
 echo "RED PASS: hardcoded path, model override and token checks"
-echo "RED PASS: bad checksum, wrong artifact, occupied port, missing parent, missing resource, stale MCP, port collision, wrong version, four-target manifest, missing x64-macos checksum and portability"
+echo "RED PASS: bad checksum, wrong artifact, occupied port, missing parent, missing resource, stale MCP, port collision, wrong version, mv help alias, four-target manifest, missing x64-macos checksum and portability"

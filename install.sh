@@ -6,6 +6,15 @@ fail() {
   exit 1
 }
 
+require_prerequisites() {
+  if ! command -v claude >/dev/null 2>&1; then
+    fail "Claude Code CLI not found on PATH; install it first from https://docs.claude.com/en/docs/claude-code/setup and rerun this command"
+  fi
+  if ! command -v python3 >/dev/null 2>&1; then
+    fail "python3 is required to verify the release checksums"
+  fi
+}
+
 detect_target() {
   case "$(uname -s)" in
     Linux) system=linux ;;
@@ -95,7 +104,6 @@ data_home() {
 replace_link() {
   source_link=$1
   destination=$2
-  if mv -f -h "$source_link" "$destination" 2>/dev/null; then return 0; fi
   if mv -fT "$source_link" "$destination" 2>/dev/null; then return 0; fi
   rm -rf "$destination"
   mv -f "$source_link" "$destination"
@@ -116,6 +124,7 @@ rollback() {
   fi
 }
 
+require_prerequisites
 release_base=${HYPERAGENT_RELEASE_BASE:-https://github.com/AnEntrypoint/hyperagent/releases/download/latest}
 expected_version=${HYPERAGENT_EXPECTED_VERSION:-}
 expected_source_sha=${HYPERAGENT_EXPECTED_SOURCE_SHA:-${HYPERAGENT_SOURCE_SHA:-}}
